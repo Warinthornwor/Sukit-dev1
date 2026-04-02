@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PropertyType {
+  HOUSE
+  CONDO
+  APARTMENT
+  TOWNHOUSE
+  LAND
+  COMMERCIAL
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  SOLD
+  RENTED
+  PENDING
+}
+
+enum InquiryStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ==================== MODELS ====================
+
+model User {
+  id          Int         @id @default(autoincrement())
+  name        String
+  email       String      @unique
+  password    String
+  phone       String?
+  avatar      String?
+  role        Role        @default(USER)
+  suspended   Boolean     @default(false)    // <-- เพิ่มใหม่
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+ 
+  properties    Property[]
+  favorites     Favorite[]
+  inquiries     Inquiry[]
+  reviews       Review[]
+  notifications Notification[]
+}
+
+model Property {
+  id          Int             @id @default(autoincrement())
+  title       String
+  description String          @db.Text
+  price       Decimal         @db.Decimal(15, 2)
+  type        PropertyType
+  status      PropertyStatus  @default(AVAILABLE)
+  bedrooms    Int?
+  bathrooms   Int?
+  area        Float?
+  address     String
+  city        String
+  province    String
+  latitude    Float?
+  longitude   Float?
+  images      String          @db.Text
+  featured    Boolean         @default(false)
+  views       Int             @default(0)     // <-- เพิ่มใหม่
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+ 
+  ownerId     Int
+  owner       User            @relation(fields: [ownerId], references: [id])
+ 
+  favorites   Favorite[]
+  inquiries   Inquiry[]
+  reviews     Review[]
+}
+
+model Favorite {
+  id          Int       @id @default(autoincrement())
+  createdAt   DateTime  @default(now())
+
+  userId      Int
+  propertyId  Int
+  user        User      @relation(fields: [userId], references: [id])
+  property    Property  @relation(fields: [propertyId], references: [id])
+
+  @@unique([userId, propertyId])
+}
+
+model Inquiry {
+  id          Int           @id @default(autoincrement())
+  message     String        @db.Text
+  status      InquiryStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  userId      Int
+  propertyId  Int
+  user        User          @relation(fields: [userId], references: [id])
+  property    Property      @relation(fields: [propertyId], references: [id])
+}
+
+model Review {
+  id          Int       @id @default(autoincrement())
+  rating      Int
+  comment     String?   @db.Text
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  userId      Int
+  propertyId  Int
+  user        User      @relation(fields: [userId], references: [id])
+  property    Property  @relation(fields: [propertyId], references: [id])
+
+  @@unique([userId, propertyId])
+}
+
+model Notification {
+  id          Int       @id @default(autoincrement())
+  text        String
+  read        Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id])
+}
